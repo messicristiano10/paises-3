@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Paises_7A - CRUD y Maestro-Detalle</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; max-width: 1000px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    tr.selected { background-color: #e6f2ff; }
+    button { cursor: pointer; margin-right: 4px; }
+    .row-form { display: flex; gap: 8px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Gestión Paises_7A (3 Capas)</h1>
+
+  <div class="grid">
+    <section>
+      <h2>Países (CRUD)</h2>
+      <form id="paisForm" class="row-form">
+        <input type="hidden" id="paisId" />
+        <input type="text" id="paisDesc" placeholder="Nombre del país" required />
+        <button type="submit" id="btnGuardarPais">Agregar</button>
+        <button type="button" id="btnCancelarEdicion" style="display:none;">Cancelar</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>País</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tablaPaises"></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Provincias — <span id="paisSeleccionadoTexto">Seleccioná un país</span></h2>
+      <form id="provForm" class="row-form" style="display:none;">
+        <input type="text" id="provDesc" placeholder="Nueva provincia / división" required />
+        <button type="submit">Agregar provincia</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Provincia</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tablaProvincias"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const API = '/api';
+    let paisSeleccionado = null;
+
+    async function cargarPaises() {
+      const res = await fetch(`${API}/paises`);
+      const paises = await res.json();
+      const tbody = document.getElementById('tablaPaises');
+      tbody.innerHTML = '';
+
+      paises.forEach(p => {
+        const tr = document.createElement('tr');
+        if (paisSeleccionado && paisSeleccionado.pais_id === p.pais_id) {
+          tr.classList.add('selected');
+        }
+        tr.innerHTML = `
+          <td>${p.pais_id}</td>
+          <td><a href="#" onclick="seleccionarPais(${p.pais_id}, '${escapeHtml(p.pais_descripcion)}'); return false;">${escapeHtml(p.pais_descripcion)}</a></td>
+          <td>
+            <button onclick="prepararEdicion(${p.pais_id}, '${escapeHtml(p.pais_descripcion)}')">Editar</button>
+            <button onclick="borrarPais(${p.pais_id})">Eliminar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
+    }
+
+    function prepararEdicion(id, desc) {
+      document.getElementById('paisId').value = id;
+      document.getElementById('paisDesc').value = desc;
+      document.getElementById('btnGuardarPais').textContent = 'Actualizar';
+      document.getElementById('btnCancelarEdicion').style.display = 'inline';
+    }
+
+    document.getElementById('btnCancelarEdicion').addEventListener('click', () => {
+      document.getElementById('paisId').value = '';
+      document.getElementById('paisDesc').value = '';
+      document.getElementById('btnGuardarPais').textContent = 'Agregar';
+      document.getElementById('btnCancelarEdicion').style.display = 'none';
+    });
+
+    document.getElementById('paisForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('paisId').value;
+      const pais_descripcion = document.getElementById('paisDesc').value;
+
+      if (id) {
+        await fetch(`${API}/paises/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pais_descripcion })
+        });
+      } else {
+        await fetch(`${API}/paises`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pais_descripcion })
+        });
+      }
+
+      document.getElementById('btnCancelarEdicion').click();
+      await cargarPaises();
+    });
+
+    async function borrarPais(id) {
+      if (!confirm('¿Eliminar este país y sus provincias asociadas?')) return;
+      await fetch(`${API}/paises/${id}`, { method: 'DELETE' });
+      if (paisSeleccionado && paisSeleccionado.pais_id === id) {
+        paisSeleccionado = null;
+        document.getElementById('paisSeleccionadoTexto').textContent = 'Seleccioná un país';
+        document.getElementById('provForm').style.display = 'none';
+        document.getElementById('tablaProvincias').innerHTML = '';
+      }
+      await cargarPaises();
+    }
+
+    async function seleccionarPais(id, nombre) {
+      paisSeleccionado = { pais_id: id, pais_descripcion: nombre };
+      document.getElementById('paisSeleccionadoTexto').textContent = nombre;
+      document.getElementById('provForm').style.display = 'flex';
+      await cargarPaises();
+      await cargarProvincias(id);
+    }
+
+    async function cargarProvincias(paisId) {
+      const res = await fetch(`${API}/paises/${paisId}/provincias`);
+      const provincias = await res.json();
+      const tbody = document.getElementById('tablaProvincias');
+      tbody.innerHTML = '';
+
+      if (provincias.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3">Sin provincias cargadas para este país.</td></tr>';
+        return;
+      }
+
+      provincias.forEach(pr => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${pr.pro_id}</td>
+          <td>${escapeHtml(pr.pro_descripcion)}</td>
+          <td><button onclick="borrarProvincia(${pr.pro_id})">Eliminar</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('provForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!paisSeleccionado) return;
+      const pro_descripcion = document.getElementById('provDesc').value;
+      await fetch(`${API}/provincias`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pais_id: paisSeleccionado.pais_id, pro_descripcion })
+      });
+      document.getElementById('provDesc').value = '';
+      await cargarProvincias(paisSeleccionado.pais_id);
+    });
+
+    async function borrarProvincia(proId) {
+      await fetch(`${API}/provincias/${proId}`, { method: 'DELETE' });
+      if (paisSeleccionado) await cargarProvincias(paisSeleccionado.pais_id);
+    }
+
+    cargarPaises();
+  </script>
+</body>
+</html>
