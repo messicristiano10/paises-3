@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paises_7A — Guía y Documentación (3 Capas + MySQL)</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 32px auto; max-width: 900px; line-height: 1.5; color: #1f2328; padding: 0 16px; }
+    h1, h2 { border-bottom: 1px solid #d0d7de; padding-bottom: 6px; }
+    pre, code { background: #f6f8fa; border-radius: 6px; font-family: Consolas, monospace; }
+    pre { padding: 14px; overflow-x: auto; border: 1px solid #d0d7de; }
+    code { padding: 2px 5px; }
+    .card { border: 1px solid #d0d7de; border-radius: 8px; padding: 16px; margin: 16px 0; background: #fff; }
+    .btn { display: inline-block; background: #0969da; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Gestión Paises_7A — Aplicación Web en 3 Capas + MySQL</h1>
+  <p>Proyecto académico: CRUD de <strong>países</strong> y Maestro-Detalle de <strong>provincias</strong> conectado a MySQL (<code>Paises_7A</code>).</p>
+
+  <div class="card">
+    <h2>1. Repositorio en GitHub</h2>
+    <p>Código fuente completo (<code>db/</code>, <code>services/</code>, <code>routes/</code>, <code>public/</code>, <code>server.js</code>, <code>package.json</code>):</p>
+    <a class="btn" href="https://github.com/messicristiano10/paises-3" target="_blank" rel="noopener">Abrir Repositorio paises-3 en GitHub</a>
+  </div>
+
+  <div class="card">
+    <h2>2. Cómo ejecutar y entrar a http://localhost:3000</h2>
+    <ol>
+      <li>Asegurar que el servicio de <strong>MySQL</strong> esté activo y exista la base <code>Paises_7A</code> con las tablas <code>paises</code> y <code>provincias</code>.</li>
+      <li>Configurar la conexión en <code>db/connection.js</code> (usuario, contraseña y base <code>Paises_7A</code>).</li>
+      <li>Clonar el repositorio e instalar dependencias:
+        <pre><code>git clone https://github.com/messicristiano10/paises-3.git
+cd paises-3
+npm install</code></pre>
+      </li>
+      <li>Levantar el servidor:
+        <pre><code>node server.js</code></pre>
+      </li>
+      <li>Abrir en el navegador: <code>http://localhost:3000</code></li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>3. Arquitectura en 3 Capas</h2>
+    <ul>
+      <li><strong>Capa de Presentación (<code>public/index.html</code>):</strong> Interfaz web para CRUD de países y vista maestro-detalle de provincias.</li>
+      <li><strong>Capa de Lógica / API (<code>services/paisesService.js</code> y <code>routes/apiRoutes.js</code>):</strong> Validaciones y endpoints REST (<code>/api/paises</code> y <code>/api/provincias</code>).</li>
+      <li><strong>Capa de Datos (<code>db/connection.js</code> + MySQL):</strong> Pool de conexiones a la base <code>Paises_7A</code>.</li>
+    </ul>
+  </div>
+</body>
+</html>
